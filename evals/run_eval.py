@@ -25,9 +25,10 @@ def call_llm(user_prompt: str) -> str:
     req = urllib.request.Request(
         API_URL,
         data=json.dumps(payload).encode("utf-8"),
-        headers={
+       headers={
             "Authorization": f"Bearer {API_KEY}",
             "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0",
         },
         method="POST",
     )
