@@ -6,7 +6,7 @@ import urllib.request
 
 API_URL = os.environ.get("LLM_API_URL", "https://api.groq.com/openai/v1/chat/completions")
 API_KEY = os.environ["LLM_API_KEY"]
-MODEL = os.environ.get("LLM_MODEL", "llama-3.1-8b-instant")
+MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-20b")
 
 SYSTEM_PROMPT = os.environ.get(
     "SYSTEM_PROMPT",
