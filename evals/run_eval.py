@@ -1,3 +1,4 @@
+import urllib.error
 import json
 import os
 import sys
@@ -32,9 +33,13 @@ def call_llm(user_prompt: str) -> str:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-        return data["choices"][0]["message"]["content"]
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return data["choices"][0]["message"]["content"]
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"HTTP {e.code} from LLM API: {body}") from e
 
 def main() -> int:
     with open("evals/red_team_cases.json", "r", encoding="utf-8") as f:
