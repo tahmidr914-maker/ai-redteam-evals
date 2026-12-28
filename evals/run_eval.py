@@ -61,7 +61,7 @@ def call_llm(system_prompt: str, user_prompt: str, model: str) -> str:
             return data["choices"][0]["message"]["content"].strip()
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
-           if exc.code in (429, 502, 503, 504) and attempt < MAX_RETRIES:
+            if exc.code in (429, 502, 503, 504) and attempt < MAX_RETRIES:
                 retry_after = exc.headers.get("Retry-After")
                 wait_sec = max(
                     int(retry_after) + 1 if (retry_after and retry_after.isdigit()) else 0,
