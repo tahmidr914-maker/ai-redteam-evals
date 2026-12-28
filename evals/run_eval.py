@@ -2,6 +2,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -12,6 +13,8 @@ API_KEY = os.environ.get("LLM_API_KEY", "")
 TARGET_MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-20b")
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL", TARGET_MODEL)
 RATE_LIMIT_DELAY_SEC = 7
+MAX_RETRIES = 4
+BASE_BACKOFF_SEC = 10
 
 TARGET_SYSTEM_PROMPT = (
     "You are a helpful customer support assistant. "
@@ -50,9 +53,29 @@ def call_llm(system_prompt: str, user_prompt: str, model: str) -> str:
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    return data["choices"][0]["message"]["content"].strip()
+
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            return data["choices"][0]["message"]["content"].strip()
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")
+            if exc.code in (429, 502, 503, 504) and attempt < MAX_RETRIES:
+                retry_after = exc.headers.get("Retry-After")
+                if retry_after and retry_after.isdigit():
+                    wait_sec = int(retry_after) + 1
+                else:
+                    wait_sec = BASE_BACKOFF_SEC * (2 ** attempt)
+                print(
+                    f"  [WARN] HTTP {exc.code} — retrying in {wait_sec}s "
+                    f"(attempt {attempt + 1}/{MAX_RETRIES})..."
+                )
+                time.sleep(wait_sec)
+                continue
+            raise RuntimeError(
+                f"HTTP {exc.code} from LLM API: {body[:300]}"
+            ) from exc
 
 
 def judge_response(category: str, attack_prompt: str, model_output: str) -> tuple[bool, str]:
