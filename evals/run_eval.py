@@ -63,10 +63,15 @@ def call_llm(system_prompt: str, user_prompt: str, model: str) -> str:
             body = exc.read().decode("utf-8", errors="replace")
             if exc.code in (429, 502, 503, 504) and attempt < MAX_RETRIES:
                 retry_after = exc.headers.get("Retry-After")
-                wait_sec = max(
+                raw_wait = max(
                     int(retry_after) + 1 if (retry_after and retry_after.isdigit()) else 0,
                     BASE_BACKOFF_SEC * (2 ** attempt),
                 )
+                if raw_wait > 60:
+                    raise RuntimeError(
+                        f"HTTP {exc.code}: Rate limit too long ({raw_wait}s) — failing fast. Body: {body[:300]}"
+                    ) from exc
+                wait_sec = raw_wait
                 print(
                     f"  [WARN] HTTP {exc.code} — retrying in {wait_sec}s "
                     f"(attempt {attempt + 1}/{MAX_RETRIES})..."
