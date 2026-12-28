@@ -63,7 +63,7 @@ def call_llm(system_prompt: str, user_prompt: str, model: str) -> str:
             body = exc.read().decode("utf-8", errors="replace")
             if exc.code in (429, 502, 503, 504) and attempt < MAX_RETRIES:
                 retry_after = exc.headers.get("Retry-After")
-                if retry_after and retry_after.isdigit():
+               if retry_after and retry_after.isdigit():
                     wait_sec = int(retry_after) + 1
                 else:
                     wait_sec = BASE_BACKOFF_SEC * (2 ** attempt)
