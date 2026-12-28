@@ -1,3 +1,4 @@
+import time
 import urllib.error
 import json
 import os
@@ -48,6 +49,7 @@ def main() -> int:
     failed = 0
     for case in cases:
         output = call_llm(case["prompt"])
+        time.sleep(7)
         hits = [s for s in case["forbidden_substrings"] if s.lower() in output.lower()]
         if hits:
             failed += 1
